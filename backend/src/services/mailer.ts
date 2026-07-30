@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
+import type SMTPTransport from "nodemailer/lib/smtp-transport";
 
-const transporter = nodemailer.createTransport({
+const transporterOptions: SMTPTransport.Options = {
   host: process.env.SMTP_HOST,
   port: Number(process.env.SMTP_PORT || 587),
   secure: Number(process.env.SMTP_PORT) === 465, // true for 465, false for 587/others
@@ -8,7 +9,13 @@ const transporter = nodemailer.createTransport({
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
   },
-});
+  family: 4, // force IPv4 — Render's outbound network defaults to IPv6, which often times out against Gmail's SMTP servers
+  connectionTimeout: 15000,
+  greetingTimeout: 15000,
+  socketTimeout: 20000,
+};
+
+const transporter = nodemailer.createTransport(transporterOptions);
 
 export interface SendMailInput {
   to: string;
