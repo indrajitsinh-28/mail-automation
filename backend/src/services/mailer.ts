@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 
-const transporterOptions: SMTPTransport.Options = {
+const transporterOptions: SMTPTransport.Options & { family?: number } = {
   host: process.env.SMTP_HOST,
   port: Number(process.env.SMTP_PORT || 587),
   secure: Number(process.env.SMTP_PORT) === 465, // true for 465, false for 587/others
