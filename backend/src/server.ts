@@ -5,6 +5,7 @@ import cors from "cors";
 import { connectDB } from "./config/db";
 import leadsRouter from "./routes/leads";
 import mailRouter from "./routes/mail";
+import templatesRouter from "./routes/templates";
 
 const app = express();
 
@@ -13,6 +14,7 @@ app.use(express.json());
 
 app.use("/api/leads", leadsRouter);
 app.use("/api/mail", mailRouter);
+app.use("/api/templates", templatesRouter);
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 

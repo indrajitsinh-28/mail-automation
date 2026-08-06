@@ -1,21 +1,6 @@
-import nodemailer from "nodemailer";
-import type SMTPTransport from "nodemailer/lib/smtp-transport";
+import { Resend } from "resend";
 
-const transporterOptions: SMTPTransport.Options & { family?: number } = {
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT || 587),
-  secure: Number(process.env.SMTP_PORT) === 465, // true for 465, false for 587/others
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-  family: 4, // force IPv4 — Render's outbound network defaults to IPv6, which often times out against Gmail's SMTP servers
-  connectionTimeout: 15000,
-  greetingTimeout: 15000,
-  socketTimeout: 20000,
-};
-
-const transporter = nodemailer.createTransport(transporterOptions);
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 export interface SendMailInput {
   to: string;
@@ -24,12 +9,18 @@ export interface SendMailInput {
 }
 
 export async function sendMail({ to, subject, html }: SendMailInput) {
-  return transporter.sendMail({
-    from: process.env.FROM_EMAIL,
+  const { data, error } = await resend.emails.send({
+    from: process.env.FROM_EMAIL as string, // e.g. "Indrajitsinh <leads@yourdomain.com>"
     to,
     subject,
     html,
   });
+
+  if (error) {
+    throw new Error(error.message || "Failed to send email via Resend");
+  }
+
+  return data;
 }
 
 // Simple {{name}} / {{company}} style placeholder replacement for templates

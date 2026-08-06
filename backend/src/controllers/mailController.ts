@@ -2,18 +2,31 @@ import { Request, Response } from "express";
 import Lead from "../models/Lead";
 import EmailLog from "../models/EmailLog";
 import { sendMail, renderTemplate } from "../services/mailer";
+import { renderTemplateEmail } from "../services/templateRenderer";
 
-// POST /api/mail/send-single  { leadId, subject, body }
+// POST /api/mail/send-single  { leadId, subject, body, template }
 export async function sendSingle(req: Request, res: Response) {
-  const { leadId, subject, body } = req.body;
+  const { leadId, subject, body, template } = req.body;
 
   const lead = await Lead.findById(leadId);
   if (!lead) return res.status(404).json({ error: "Lead not found" });
 
-  const html = renderTemplate(body, {
-    name: lead.name,
-    company: lead.company,
-  });
+  let html = "";
+  if (template) {
+    html = renderTemplateEmail(template, lead);
+  } else {
+    html = renderTemplate(body || "", {
+      name: lead.name || "",
+      email: lead.email || "",
+      phone: lead.phone || "",
+      companyWebsite: lead.companyWebsite || "",
+      company: lead.company || "",
+      country: lead.country || "",
+      handledBy: lead.handledBy || "",
+      sheetStatus: lead.sheetStatus || "",
+      nextFollowUp: lead.nextFollowUp || "",
+    });
+  }
 
   try {
     await sendMail({ to: lead.email, subject, html });
@@ -33,12 +46,13 @@ export async function sendSingle(req: Request, res: Response) {
   }
 }
 
-// POST /api/mail/send-bulk  { leadIds: string[], subject, body }
+// POST /api/mail/send-bulk  { leadIds: string[], subject, body, template }
 export async function sendBulk(req: Request, res: Response) {
-  const { leadIds, subject, body } = req.body as {
+  const { leadIds, subject, body, template } = req.body as {
     leadIds: string[];
     subject: string;
-    body: string;
+    body?: string;
+    template?: any;
   };
 
   if (!Array.isArray(leadIds) || leadIds.length === 0) {
@@ -51,7 +65,22 @@ export async function sendBulk(req: Request, res: Response) {
 
   // Sent sequentially with a small delay to stay friendly to SMTP rate limits
   for (const lead of leads) {
-    const html = renderTemplate(body, { name: lead.name, company: lead.company });
+    let html = "";
+    if (template) {
+      html = renderTemplateEmail(template, lead);
+    } else {
+      html = renderTemplate(body || "", {
+        name: lead.name || "",
+        email: lead.email || "",
+        phone: lead.phone || "",
+        companyWebsite: lead.companyWebsite || "",
+        company: lead.company || "",
+        country: lead.country || "",
+        handledBy: lead.handledBy || "",
+        sheetStatus: lead.sheetStatus || "",
+        nextFollowUp: lead.nextFollowUp || "",
+      });
+    }
     try {
       await sendMail({ to: lead.email, subject, html });
       lead.mailStatus = "contacted";
